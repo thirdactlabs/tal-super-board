@@ -312,7 +312,8 @@ See `.claude/skills/super-board/references/run.md` → Reviewer. Summary of the 
 2. **Gate 1 — thread scan.** Read threads and replies. [PR author notes](../super-board/references/pr-author-notes.md)
    alone are explanations, not findings or approval. Human questions or change requests
    in those threads still follow the normal review/blocking flow; the marker exempts no
-   replies. Never auto-resolve them or bypass GitHub's conversation-resolution requirements.
+   replies. Never auto-resolve them or bypass GitHub's conversation-resolution requirements
+   (codex-bot mode only: reply-free note threads, see [codex-bot-review.md](../super-board/references/codex-bot-review.md) → "Resolve the note threads").
    If ANY unresolved finding:
    - `[builder]` open → comment, move card Review → Ready.
    - `[qa]` open → comment, move card Review → QA.

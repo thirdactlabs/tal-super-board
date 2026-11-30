@@ -49,6 +49,30 @@ Replaces run.md → Reviewer steps 3, 3b, 4, 6 and 7 and the merge protocol. Ste
    issue-<N>-<slug>`: title in the commit-subject format, body = run.md → "PR description template"
    with every block filled once from the issue reports (see "Before the PR"). Post the
    [PR author notes](pr-author-notes.md). If the repo has a Codex trigger it fires on the open.
+   Then **resolve the note threads** (below).
+
+   **Resolve the note threads.** A repo that merges by workflow usually requires every review
+   thread resolved (ruleset `required_review_thread_resolution`), and an open author note then
+   blocks the merge forever: the merge call fails and nothing reports it. In this mode only,
+   after posting or refreshing notes (step 3, and after every push in step 4), resolve each thread
+   that is unresolved, has exactly one comment, starts with `<!-- super-board:author-note`, and
+   was written by the authenticated identity:
+
+   ```bash
+   ME=$(gh api user --jq .login)
+   gh api graphql -F owner=<owner> -F repo=<repo> -F pr=<PR> -f query='query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){reviewThreads(first:100){nodes{id isResolved comments(first:1){totalCount nodes{author{login} body}}}}}}}' \
+     | jq -r --arg me "$ME" '.data.repository.pullRequest.reviewThreads.nodes[]
+         | select((.isResolved|not) and .comments.totalCount == 1)
+         | select(.comments.nodes[0].author.login == $me)
+         | select(.comments.nodes[0].body | startswith("<!-- super-board:author-note"))
+         | .id' \
+     | while read -r t; do gh api graphql -f query="mutation{resolveReviewThread(input:{threadId:\"$t\"}){thread{isResolved}}}" >/dev/null; done
+   ```
+
+   A note thread with any reply stays open: a reply is a conversation, handled by step 4 or the
+   normal blocking flow. Never resolve a thread someone else started. Read the threads back and
+   report how many notes were resolved; a failed resolve keeps the card in Review and is reported,
+   not retried blindly. The notes stay readable in **Files changed** (resolved threads collapse).
 4. **Codex loop, only if the repo has a Codex review.** Run `/super-pr-loop <PR>` inline, in this
    agent (`super-board-skills-ready.py --require super-pr-loop` first). Never `ScheduleWakeup` or
    `/loop`. It waits for a Codex review, fixes what it raises, and stops on one of:

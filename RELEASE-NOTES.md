@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- **Codex-bot mode resolves the board's own note threads.** The file-summary author notes were
+  posted as review threads and never resolved, so a repo whose ruleset requires resolved threads
+  could never merge: the merge workflow's `gh pr merge` failed silently. The Reviewer now resolves
+  only its own note threads that have no reply, after posting and after each push. A note with any
+  reply stays open as a conversation. `gate` mode is unchanged.
+
 ## v3.3.0 — 2026-10-27
 
 The security check moves to QA, and `/super-collect` hands its findings to Matt Pocock's planning chain.
