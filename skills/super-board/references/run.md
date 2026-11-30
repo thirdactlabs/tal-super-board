@@ -410,7 +410,8 @@ Pre-existing is not a Fail, a thread or a rebuild: list each on the `Did:` line 
 2. **Gate 1** — scan PR threads and their replies. [PR author notes](pr-author-notes.md)
    alone are explanations, not findings. Human questions or change requests in those
    threads still follow the normal review/blocking flow; the marker exempts no replies.
-   Never auto-resolve them or bypass GitHub's conversation-resolution requirements.
+   Never auto-resolve them or bypass GitHub's conversation-resolution requirements
+   (codex-bot mode only: reply-free note threads, see codex-bot-review.md → "Resolve the note threads").
    If ANY unresolved finding:
    - `[builder]` open → comment, move card Review → Ready.
    - `[qa]` open → comment, move card Review → QA.

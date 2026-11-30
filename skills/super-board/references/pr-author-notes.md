@@ -86,3 +86,7 @@ a defect finding and must not cause a rebuild or count as approval. Read its rep
 a human question or change request still follows the normal review/blocking flow.
 Never exempt a whole thread because its first comment has the author-note marker.
 Do not auto-resolve these conversations or bypass GitHub's conversation-resolution rules.
+One exception: with `pr_review: "codex-bot"`, the Reviewer resolves its own note threads that have
+no reply, so a repo whose merge workflow requires resolved threads can merge
+([codex-bot-review.md](codex-bot-review.md) → "Resolve the note threads"). A thread with any reply
+is a conversation and stays open.
