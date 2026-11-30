@@ -18,9 +18,21 @@ import re
 import subprocess
 import sys
 
-ALLOWED_DIR = os.path.join(".claude", "worktrees")
+ALLOWED_PARTS = (".claude", "worktrees")
 ADD_VALUE_OPTS = {"-b", "-B", "--reason"}
 GIT_VALUE_OPTS = {"-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+PATH = os.path  # tests swap in ntpath to exercise the Windows rules on any OS
+WINDOWS = os.name == "nt"
+
+
+def norm(p):
+    """One comparable spelling of a path. On Windows git prints D:/x, the session cwd is d:\\x
+    and Git Bash writes /d/x: unify the /d/ form, separators and drive-letter case."""
+    if WINDOWS:
+        m = re.match(r"^/([A-Za-z])(?=/|$)", p)
+        if m:
+            p = m.group(1) + ":" + p[2:]
+    return PATH.normcase(PATH.normpath(p))
 
 
 def segments(command):
@@ -96,7 +108,7 @@ def worktree_targets(command, cwd, env):
         if cmd == "cd":
             target = expand(args[0], env) if args else env.get("HOME")
             if target:
-                d = os.path.normpath(os.path.join(d, target))
+                d = norm(PATH.join(d, norm(target)))
             continue
         if os.path.basename(cmd) != "git":
             continue
@@ -105,7 +117,7 @@ def worktree_targets(command, cwd, env):
             if args[i] == "-C":
                 target = expand(args[i + 1] if i + 1 < len(args) else "", env)
                 if target:
-                    git_dir = os.path.normpath(os.path.join(git_dir, target))
+                    git_dir = norm(PATH.join(git_dir, norm(target)))
                 i += 2
             elif args[i] in GIT_VALUE_OPTS:
                 i += 2
@@ -132,13 +144,14 @@ def worktree_targets(command, cwd, env):
             continue
         raw = positional[idx]
         ex = expand(raw, env)
-        found.append((raw, git_dir, None if ex is None else os.path.normpath(os.path.join(git_dir, ex))))
+        found.append((raw, git_dir, None if ex is None else norm(PATH.join(git_dir, norm(ex)))))
     return found
 
 
 def repo_root(toplevel):
     """The main checkout's root, from it or any worktree under .claude/worktrees/."""
-    marker = os.sep + ALLOWED_DIR + os.sep
+    toplevel = norm(toplevel)
+    marker = PATH.sep + norm(PATH.join(*ALLOWED_PARTS)) + PATH.sep
     at = toplevel.find(marker)
     return toplevel if at == -1 else toplevel[:at]
 
@@ -147,12 +160,13 @@ def check(command, cwd, root_of, env):
     """None when allowed, else the deny reason. root_of(dir) -> repo root or None."""
     if not re.search(r"\bworktree\b", command):
         return None
+    cwd = norm(cwd)
     for raw, git_dir, resolved in worktree_targets(command, cwd, env):
         repo = root_of(git_dir) or root_of(cwd)
         if not repo:
             continue  # not a repository: git itself will refuse
-        allowed = os.path.join(repo, ALLOWED_DIR)
-        if resolved and resolved.startswith(allowed + os.sep):
+        allowed = norm(PATH.join(repo, *ALLOWED_PARTS))
+        if resolved and resolved.startswith(allowed + PATH.sep):
             continue
         where = ("resolves to " + resolved) if resolved else "cannot be resolved before it runs"
         return (
